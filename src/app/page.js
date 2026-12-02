@@ -1,11 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function HomePage() {
   const router = useRouter();
+  const [showTermsNotice, setShowTermsNotice] = useState(false);
+  useEffect(() => {
+    const remaining = Date.parse('2026-12-11T00:00:00+09:00') - Date.now();
+    if (remaining <= 0) return;
+    setShowTermsNotice(true);
+    const timeout = window.setTimeout(() => setShowTermsNotice(false), remaining);
+    return () => window.clearTimeout(timeout);
+  }, []);
+
   const [entryCode, setEntryCode] = useState('');
   const [studentNumber, setStudentNumber] = useState('');
   const [loading, setLoading] = useState(false);
@@ -114,6 +123,13 @@ export default function HomePage() {
           <Link href="/teacher" className="btn btn-secondary" style={{ width: '100%' }}>
             👩‍🏫 교사 로그인
           </Link>
+          {showTermsNotice && (
+            <p className="form-hint" style={{ textAlign: 'center', marginTop: '1rem' }}>
+              <Link href="/terms#revision-notice" style={{ textDecoration: 'underline' }}>
+                이용약관 개정 안내 · 2026년 12월 11일 시행
+              </Link>
+            </p>
+          )}
         </div>
       </div>
     </div>
