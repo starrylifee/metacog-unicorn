@@ -4,6 +4,7 @@ import OpenAI from 'openai';
 import { getArtPromptPaintingInfoLines } from '@/lib/artAssignment';
 import { CHAT_SESSION_COOKIE, hashChatSessionToken } from '@/lib/chatSession';
 import { getUtf8ByteLength, normalizeAssignmentConstraints } from '@/lib/chatConstraints';
+import { fetchImageSafely } from '@/lib/safeImageFetch';
 import {
   formatScoreOptions,
   getAssignmentMaxScore,
@@ -23,11 +24,36 @@ const MODEL_NAME = 'gpt-6-luna';
 
 const IMAGE_FETCH_TIMEOUT_MS = 8000;
 const IMAGE_FAILURE_TTL_MS = 60000;
+const IMAGE_CACHE_MAX_ENTRIES = 30;
+const IMAGE_CACHE_MAX_CHARS = 40 * 1024 * 1024;
 
 // OpenAI가 외부 CDN에서 이미지를 직접 받다가 "Timeout while downloading"으로
 // 실패하는 것을 막기 위해, 서버에서 직접 받아 base64 data URL로 변환해 넘긴다.
-// 성공은 영구 캐시, 실패는 짧은 TTL로 음수 캐시해 매 턴 재시도를 피한다.
+// 성공은 캐시(전체 크기 상한까지), 실패는 짧은 TTL로 음수 캐시해 매 턴 재시도를 피한다.
+// 받아 오는 주소·크기·형식 검사는 fetchImageSafely가 맡는다.
 const imageDataUrlCache = new Map();
+
+function rememberImage(imageUrl, entry) {
+  imageDataUrlCache.delete(imageUrl);
+  imageDataUrlCache.set(imageUrl, entry);
+
+  let totalChars = 0;
+  for (const cached of imageDataUrlCache.values()) {
+    totalChars += cached.dataUrl ? cached.dataUrl.length : 0;
+  }
+
+  // 오래된 것부터 지워 메모리가 끝없이 늘지 않게 한다.
+  for (const [key, cached] of imageDataUrlCache) {
+    if (totalChars <= IMAGE_CACHE_MAX_CHARS && imageDataUrlCache.size <= IMAGE_CACHE_MAX_ENTRIES) {
+      break;
+    }
+    if (key === imageUrl) {
+      continue;
+    }
+    totalChars -= cached.dataUrl ? cached.dataUrl.length : 0;
+    imageDataUrlCache.delete(key);
+  }
+}
 
 async function fetchImageAsDataUrl(rawImageUrl) {
   const imageUrl = typeof rawImageUrl === 'string' ? rawImageUrl.trim() : '';
@@ -45,29 +71,17 @@ async function fetchImageAsDataUrl(rawImageUrl) {
     }
   }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
-
   try {
-    const response = await fetch(imageUrl, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`이미지 응답 상태 ${response.status}`);
-    }
-
-    const contentType = response.headers.get('content-type') || 'image/png';
-    const base64 = Buffer.from(await response.arrayBuffer()).toString('base64');
-    const dataUrl = `data:${contentType};base64,${base64}`;
-    imageDataUrlCache.set(imageUrl, { dataUrl });
+    const { mime, buffer } = await fetchImageSafely(imageUrl, { timeoutMs: IMAGE_FETCH_TIMEOUT_MS });
+    const dataUrl = `data:${mime};base64,${buffer.toString('base64')}`;
+    rememberImage(imageUrl, { dataUrl });
     return dataUrl;
   } catch (error) {
     console.warn('Art image fetch failed; falling back to text-only.', {
-      imageUrl,
       message: error?.message || 'unknown error',
     });
-    imageDataUrlCache.set(imageUrl, { dataUrl: null, failedAt: Date.now() });
+    rememberImage(imageUrl, { dataUrl: null, failedAt: Date.now() });
     return null;
-  } finally {
-    clearTimeout(timeout);
   }
 }
 
