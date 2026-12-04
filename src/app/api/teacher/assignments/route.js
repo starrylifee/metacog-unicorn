@@ -106,8 +106,9 @@ export async function POST(request) {
     try {
       entryCode = await generateUniqueEntryCode();
     } catch (error) {
+      console.error('Entry code error:', error?.message || 'unknown error');
       throw new RequestError(
-        error instanceof Error ? error.message : '입장 코드를 생성하지 못했습니다.',
+        '입장 코드를 생성하지 못했습니다. 잠시 후 다시 시도해 주세요.',
         503
       );
     }

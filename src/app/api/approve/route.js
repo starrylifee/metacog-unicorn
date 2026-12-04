@@ -192,7 +192,10 @@ export async function POST(request) {
       const isTimeout = fetchError?.name === 'AbortError';
       const errMsg = isTimeout
         ? 'Grownd 서버 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.'
-        : `Grownd 연결에 실패했습니다: ${fetchError?.message || '알 수 없는 오류'}`;
+        : 'Grownd 연결에 실패했습니다. 잠시 후 다시 시도해 주세요.';
+      if (!isTimeout) {
+        console.error('[Grownd] 연결 실패:', fetchError?.message || 'unknown error');
+      }
       await updateApprovalFailure(reservedConversationRef ?? convRef, errMsg, null);
       return NextResponse.json({ success: false, error: errMsg }, { status: 502 });
     }
@@ -204,7 +207,7 @@ export async function POST(request) {
       ? buildGrowndStudentNotFoundMessage(conv.studentCode)
       : extractGrowndErrorDetail(growndResponse, growndResult);
 
-    console.log('[Grownd] status:', growndResponse.status, '| result:', JSON.stringify(growndResult));
+    console.log('[Grownd] status:', growndResponse.status);
 
     if (!growndResponse.ok) {
       await updateApprovalFailure(convRef, growndErrorDetail, growndResponse.status);
@@ -243,7 +246,7 @@ export async function POST(request) {
       try {
         await updateApprovalFailure(
           reservedConversationRef,
-          error?.message || '승인 처리 상태를 확인할 수 없는 오류가 발생했습니다.',
+          '승인 처리 상태를 확인할 수 없는 오류가 발생했습니다.',
           null,
           { keepProcessing: true }
         );

@@ -855,26 +855,16 @@ export async function POST(request) {
 
     return response;
   } catch (error) {
-    console.error('=== Chat API Error Details ===');
-    console.error('Error message:', error?.message || 'Unknown error');
-    console.error('Error name:', error?.name || 'Unknown');
-    console.error('Error stack:', error?.stack || 'No stack trace');
-    if (error?.response) {
-      console.error('API Response status:', error.response.status);
-      console.error('API Response data:', JSON.stringify(error.response.data, null, 2));
-    }
-    if (error?.code) {
-      console.error('Error code:', error.code);
-    }
-    try {
-      const bodyText = await request.clone().text();
-      console.error('Request body:', bodyText);
-    } catch (_) {
-      console.error('Could not read request body');
-    }
-    console.error('=== End Chat API Error ===');
+    // 학생이 쓴 글(요청 본문)은 기록하지 않고, 내부 오류 내용은 화면으로 내보내지 않는다.
+    console.error('Chat API error:', {
+      name: error?.name || 'Unknown',
+      message: error?.message || 'Unknown error',
+      status: error?.status ?? null,
+      code: error?.code ?? null,
+      stack: error?.stack || null,
+    });
     return NextResponse.json(
-      { success: false, error: `서버 오류: ${error?.message || '알 수 없는 오류'}` },
+      { success: false, error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' },
       { status: 500 }
     );
   }

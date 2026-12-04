@@ -178,16 +178,15 @@ export async function POST(request) {
       newSessionToken
     );
   } catch (error) {
-    console.error('=== Create Conversation Error Details ===');
-    console.error('Error message:', error?.message || 'Unknown error');
-    console.error('Error name:', error?.name || 'Unknown');
-    console.error('Error stack:', error?.stack || 'No stack trace');
-    if (error?.code) {
-      console.error('Error code:', error.code);
-    }
-    console.error('=== End Create Conversation Error ===');
+    // 내부 오류 내용은 서버 기록에만 남기고 화면으로 내보내지 않는다.
+    console.error('Create conversation error:', {
+      name: error?.name || 'Unknown',
+      message: error?.message || 'Unknown error',
+      code: error?.code ?? null,
+      stack: error?.stack || null,
+    });
     return NextResponse.json(
-      { success: false, error: `서버 오류: ${error?.message || '알 수 없는 오류'}` },
+      { success: false, error: '서버에 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' },
       { status: 500 }
     );
   }
