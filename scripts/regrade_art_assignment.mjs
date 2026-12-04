@@ -2,7 +2,7 @@ import OpenAI from 'openai';
 
 import { FieldValue, adminDb, serializeDoc } from '../src/lib/serverDb.js';
 
-const MODEL_NAME = 'gpt-4o-mini';
+const MODEL_NAME = 'gpt-6-luna';
 
 function formatScoreOptions(scoreOptions) {
   return scoreOptions.join(', ');
@@ -189,7 +189,8 @@ async function evaluateConversation(openai, assignment, conversation) {
     model: MODEL_NAME,
     response_format: { type: 'json_object' },
     temperature: 0,
-    max_tokens: 420,
+    max_completion_tokens: 420,
+    reasoning_effort: 'none',
     messages: [
       { role: 'system', content: buildArtEvaluationPrompt(assignment) },
       {

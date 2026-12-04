@@ -19,7 +19,7 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-const MODEL_NAME = 'gpt-4o-mini';
+const MODEL_NAME = 'gpt-6-luna';
 
 const IMAGE_FETCH_TIMEOUT_MS = 8000;
 const IMAGE_FAILURE_TTL_MS = 60000;
@@ -154,6 +154,7 @@ ${buildScoringStyleGuidance(scoreOptions, scoringStyle)}
 - 최고점이 아니라면 HIGHER_SCORE_TIP에 "예시 답변 문장"을 반드시 큰따옴표로 넣어. 예: "분수는 전체를 똑같이 나눈 것 중 몇 부분인지 나타내는 수야."
 - HIGHER_SCORE_TIP도 오늘 수업 범위를 벗어나면 안 돼.
 - 학생이 "모르겠어"처럼 짧게 답해도 남은 내용으로 평가하고 마무리해.
+- 수식이나 분수는 \\( \\), \\frac 같은 기호 없이 2/5, 3×4처럼 보통 글자로만 써. 별표(**)나 # 같은 꾸밈 기호도 쓰지 마.
 - ${shouldForceFinish ? '이번 응답은 마지막 응답이야. 질문하지 말고 바로 마무리해.' : allowFinish ? '학생이 충분히 설명했거나 턴이 거의 다 찼다면 더 캐묻지 말고 종료해.' : `아직 학생 답변이 충분히 쌓이지 않았어. [SCORE], [FEEDBACK], [HIGHER_SCORE_TIP] 태그를 절대 사용하지 말고, 핵심이 부족한 부분을 한두 가지만 짧게 더 물어봐.`}`;
 }
 
@@ -275,6 +276,7 @@ ${assignment.difficultyPrompt || '쉬운 말로 질문하되 스스로 생각하
 - 학생 발화 기회는 최대 ${maxTurns}번이야.
 - ${maxTurns}번째 답변 뒤에는 반드시 마무리해야 해.
 - 학생이 "몰라요"처럼 짧게 답해도 지금까지 한 말을 바탕으로 평가하고 마무리해.
+- 별표(**)나 # 같은 꾸밈 기호는 쓰지 말고 보통 글자로만 써.
 - FEEDBACK과 NEXT_STEP_TIP은 절대 막연하면 안 돼. 반드시 학생이 실제로 한 말을 큰따옴표로 인용하고, 그 말에 빗대어 설명해야 학생이 납득할 수 있어.
 - 최고점이 아니라면 NEXT_STEP_TIP에 "이렇게 말했으면 X점을 받았을 거야" 형식으로 모범 예시 문장과 그때 받을 점수를 반드시 함께 적어.
 - ${shouldForceFinish ? '이번은 마지막 응답이야. 질문하지 말고 바로 마무리해.' : allowFinish ? '학생이 충분히 감상했거나 턴이 거의 다 찼다면 자연스럽게 마무리해.' : '[SCORE], [REACHED_STAGE], [FEEDBACK], [NEXT_STEP_TIP] 태그를 절대 사용하지 말고, 대화를 자연스럽게 이어가.'}`;
@@ -412,7 +414,8 @@ async function createChatReply(messages, options = {}) {
     model: MODEL_NAME,
     messages,
     temperature: options.temperature ?? 0.7,
-    max_tokens: options.maxTokens ?? 650,
+    max_completion_tokens: options.maxTokens ?? 650,
+    reasoning_effort: 'none',
     ...(options.responseFormat ? { response_format: options.responseFormat } : {}),
   });
 
