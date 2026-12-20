@@ -1,3 +1,4 @@
+import TeacherFooterScript from 'next/script';
 import './globals.css';
 import SiteFooter from '@/components/SiteFooter';
 
@@ -37,6 +38,7 @@ export default function RootLayout({ children }) {
         <div className="bg-stars" />
         {children}
         <SiteFooter />
+        <TeacherFooterScript src="/teacher-footer.js" strategy="afterInteractive" />
       </body>
     </html>
   );
